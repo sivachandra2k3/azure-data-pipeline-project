@@ -1,0 +1,24 @@
+{
+  "name": "LS_OnPrem_SqlServer",
+  "type": "Microsoft.DataFactory/factories/linkedservices",
+  "properties": {
+    "annotations": [],
+    "type": "SqlServer",
+    "typeProperties": {
+      "connectionString": "Server=<ON_PREM_SERVER>;Database=<DATABASE_NAME>;",
+      "userName": "<SQL_LOGIN>",
+      "password": {
+        "type": "AzureKeyVaultSecret",
+        "store": {
+          "referenceName": "LS_KeyVault",
+          "type": "LinkedServiceReference"
+        },
+        "secretName": "onprem-sql-password"
+      }
+    },
+    "connectVia": {
+      "referenceName": "SelfHostedIR",
+      "type": "IntegrationRuntimeReference"
+    }
+  }
+}

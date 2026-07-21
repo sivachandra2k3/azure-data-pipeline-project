@@ -1,0 +1,77 @@
+// ============================================================
+// DAX Measures — Sales Trends, Customer Segmentation, Core KPIs
+// Model: fact_sales joined to dim_customer, dim_product, dim_date
+// ============================================================
+
+// ---------- Core KPIs ----------
+
+Total Sales =
+SUMX ( fact_sales, fact_sales[Quantity] * fact_sales[UnitPrice] )
+
+Total Orders =
+DISTINCTCOUNT ( fact_sales[OrderID] )
+
+Total Units Sold =
+SUM ( fact_sales[Quantity] )
+
+Average Order Value =
+DIVIDE ( [Total Sales], [Total Orders] )
+
+// ---------- Sales Trends (MoM / YoY) ----------
+
+Sales Prior Month =
+CALCULATE ( [Total Sales], DATEADD ( dim_date[full_date], -1, MONTH ) )
+
+Sales MoM Growth % =
+DIVIDE ( [Total Sales] - [Sales Prior Month], [Sales Prior Month] )
+
+Sales Prior Year =
+CALCULATE ( [Total Sales], SAMEPERIODLASTYEAR ( dim_date[full_date] ) )
+
+Sales YoY Growth % =
+DIVIDE ( [Total Sales] - [Sales Prior Year], [Sales Prior Year] )
+
+Sales YTD =
+TOTALYTD ( [Total Sales], dim_date[full_date] )
+
+Rolling 3-Month Sales =
+CALCULATE (
+    [Total Sales],
+    DATESINPERIOD ( dim_date[full_date], MAX ( dim_date[full_date] ), -3, MONTH )
+)
+
+// ---------- Customer Segmentation (RFM-style) ----------
+
+Customer Total Spend =
+CALCULATE ( [Total Sales], ALLEXCEPT ( fact_sales, dim_customer[customer_sk] ) )
+
+Customer Order Count =
+CALCULATE ( [Total Orders], ALLEXCEPT ( fact_sales, dim_customer[customer_sk] ) )
+
+Customer Segment =
+VAR SpendAmt = [Customer Total Spend]
+RETURN
+    SWITCH (
+        TRUE (),
+        SpendAmt >= 10000, "High Value",
+        SpendAmt >= 2500,  "Mid Value",
+        SpendAmt > 0,      "Low Value",
+        "No Purchases"
+    )
+
+Days Since Last Order =
+VAR LastOrderDate =
+    CALCULATE ( MAX ( dim_date[full_date] ), ALLEXCEPT ( fact_sales, dim_customer[customer_sk] ) )
+RETURN
+    DATEDIFF ( LastOrderDate, TODAY (), DAY )
+
+Repeat Customer Flag =
+IF ( [Customer Order Count] > 1, "Repeat", "One-Time" )
+
+// ---------- Product KPIs ----------
+
+Top Product Sales Rank =
+RANKX ( ALL ( dim_product[ProductID] ), [Total Sales], , DESC )
+
+% of Total Sales by Product =
+DIVIDE ( [Total Sales], CALCULATE ( [Total Sales], ALL ( dim_product ) ) )

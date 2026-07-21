@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Orders>
+  <Order>
+    <OrderID>1001</OrderID>
+    <Customer>
+      <CustomerID>C001</CustomerID>
+      <Name>Acme Retail</Name>
+      <Region>East</Region>
+    </Customer>
+    <Items>
+      <Item>
+        <ProductID>P100</ProductID>
+        <Quantity>3</Quantity>
+        <UnitPrice>19.99</UnitPrice>
+      </Item>
+      <Item>
+        <ProductID>P101</ProductID>
+        <Quantity>1</Quantity>
+        <UnitPrice>49.50</UnitPrice>
+      </Item>
+    </Items>
+    <OrderDate>2026-07-18</OrderDate>
+  </Order>
+  <Order>
+    <OrderID>1002</OrderID>
+    <Customer>
+      <CustomerID>C002</CustomerID>
+      <Name>Northwind Traders</Name>
+      <Region>West</Region>
+    </Customer>
+    <Items>
+      <Item>
+        <ProductID>P102</ProductID>
+        <Quantity>5</Quantity>
+        <UnitPrice>9.75</UnitPrice>
+      </Item>
+    </Items>
+    <OrderDate>2026-07-18</OrderDate>
+  </Order>
+</Orders>

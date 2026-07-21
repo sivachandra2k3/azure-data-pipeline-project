@@ -1,0 +1,68 @@
+{
+  "name": "PL_OnPrem_to_Bronze",
+  "properties": {
+    "description": "Metadata-driven pipeline: reads control table, then copies each active source table from on-prem SQL Server into ADLS Gen2 Bronze, partitioned by ingestion date.",
+    "activities": [
+      {
+        "name": "LookupControlTable",
+        "type": "Lookup",
+        "typeProperties": {
+          "source": {
+            "type": "SqlServerSource",
+            "sqlReaderQuery": "SELECT TableName, WatermarkColumn, LastWatermarkValue FROM dbo.PipelineControl WHERE IsActive = 1"
+          },
+          "dataset": {
+            "referenceName": "DS_OnPrem_Control",
+            "type": "DatasetReference"
+          },
+          "firstRowOnly": false
+        }
+      },
+      {
+        "name": "ForEachTable",
+        "type": "ForEach",
+        "dependsOn": [
+          { "activity": "LookupControlTable", "dependencyConditions": ["Succeeded"] }
+        ],
+        "typeProperties": {
+          "items": {
+            "value": "@activity('LookupControlTable').output.value",
+            "type": "Expression"
+          },
+          "isSequential": false,
+          "batchCount": 4,
+          "activities": [
+            {
+              "name": "CopyTableToBronze",
+              "type": "Copy",
+              "typeProperties": {
+                "source": {
+                  "type": "SqlServerSource",
+                  "sqlReaderQuery": {
+                    "value": "SELECT * FROM @{item().TableName} WHERE @{item().WatermarkColumn} > '@{item().LastWatermarkValue}'",
+                    "type": "Expression"
+                  }
+                },
+                "sink": {
+                  "type": "ParquetSink",
+                  "storeSettings": {
+                    "type": "AzureBlobFSWriteSettings"
+                  }
+                },
+                "enableStaging": true,
+                "parallelCopies": 4
+              },
+              "inputs": [
+                { "referenceName": "DS_OnPrem_SourceTable", "type": "DatasetReference" }
+              ],
+              "outputs": [
+                { "referenceName": "DS_Bronze_ParquetSink", "type": "DatasetReference" }
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "annotations": ["medallion", "bronze", "on-prem-migration"]
+  }
+}
